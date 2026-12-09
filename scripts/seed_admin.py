@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from src.core.security import hash_password
 from src.db.session import SessionLocal
-from src.modules.models.users_models import Roles, UserTable
+from src.models.users_models import Roles, UserTable
 
 
 def main() -> None:

@@ -1,7 +1,7 @@
 from alembic import context
 
 from src.db.connection import engine
-from src.modules.models.users_models import Base
+from src.models.users_models import Base
 
 config = context.config
 config.set_main_option(

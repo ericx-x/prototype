@@ -25,9 +25,7 @@ class UserTable(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    email: Mapped[str] = mapped_column(
-        CITEXT, nullable=False, unique=True, index=True
-    )
+    email: Mapped[str] = mapped_column(CITEXT, nullable=False, unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     # Bumped whenever the password changes; tokens with an older version are
     # rejected by get_current_user.

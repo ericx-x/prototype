@@ -22,16 +22,13 @@ def upgrade() -> None:
     # invariant holds even if application code forgets to normalise.
     op.execute("CREATE EXTENSION IF NOT EXISTS citext")
     op.drop_index(INDEX, table_name="user")
-    op.execute(
-        'ALTER TABLE "user" ALTER COLUMN email TYPE citext USING email::citext'
-    )
+    op.execute('ALTER TABLE "user" ALTER COLUMN email TYPE citext USING email::citext')
     op.create_index(INDEX, "user", ["email"], unique=True)
 
 
 def downgrade() -> None:
     op.drop_index(INDEX, table_name="user")
     op.execute(
-        'ALTER TABLE "user" ALTER COLUMN email TYPE varchar(255) '
-        "USING email::varchar"
+        'ALTER TABLE "user" ALTER COLUMN email TYPE varchar(255) USING email::varchar'
     )
     op.create_index(INDEX, "user", ["email"], unique=True)
