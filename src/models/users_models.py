@@ -3,6 +3,7 @@ import uuid
 from enum import StrEnum
 
 from sqlalchemy import UUID, Boolean, DateTime, Enum, Integer, String, func, text
+from sqlalchemy.dialects.postgresql import CITEXT
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -25,7 +26,7 @@ class UserTable(Base):
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     email: Mapped[str] = mapped_column(
-        String(255), nullable=False, unique=True, index=True
+        CITEXT, nullable=False, unique=True, index=True
     )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     # Bumped whenever the password changes; tokens with an older version are
