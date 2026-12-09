@@ -86,6 +86,8 @@ def update_user(db: Session, user_id: uuid.UUID, payload: UserUpdate) -> UserTab
 
     if changes.get("password") is not None:
         changes["password_hash"] = hash_password(changes.pop("password"))
+        # Invalidate the target user's existing tokens.
+        changes["token_version"] = user.token_version + 1
     else:
         changes.pop("password", None)
 

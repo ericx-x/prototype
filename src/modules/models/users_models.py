@@ -2,7 +2,7 @@ import datetime as dt
 import uuid
 from enum import StrEnum
 
-from sqlalchemy import UUID, Boolean, DateTime, Enum, String, func, text
+from sqlalchemy import UUID, Boolean, DateTime, Enum, Integer, String, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -28,6 +28,11 @@ class UserTable(Base):
         String(255), nullable=False, unique=True, index=True
     )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Bumped whenever the password changes; tokens with an older version are
+    # rejected by get_current_user.
+    token_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
     role: Mapped[Roles] = mapped_column(
         Enum(
             Roles,

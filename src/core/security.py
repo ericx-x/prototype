@@ -34,12 +34,13 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(subject: uuid.UUID, role: str) -> str:
-    """Issue a signed JWT carrying the user id and role."""
+def create_access_token(subject: uuid.UUID, role: str, token_version: int) -> str:
+    """Issue a signed JWT carrying the user id, role and token version."""
     now = dt.datetime.now(dt.UTC)
     payload = {
         "sub": str(subject),
         "role": role,
+        "ver": token_version,
         "iat": now,
         "exp": now + dt.timedelta(minutes=settings.access_token_expire_minutes),
     }

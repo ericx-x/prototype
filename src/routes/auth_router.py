@@ -3,24 +3,43 @@ from sqlalchemy.orm import Session
 
 from src.core.config import settings
 from src.core.dependencies import get_current_user
+from src.core.rate_limit import login_rate_limit
 from src.core.security import create_access_token
 from src.db.session import get_db
-from src.modules.schemas.auth_schemas import LoginRequest, Token
+from src.modules.models.users_models import UserTable
+from src.modules.schemas.auth_schemas import ChangePassword, LoginRequest, Token
 from src.modules.schemas.users_schemas import UserResponse
 from src.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/login", response_model=Token)
-def login(payload: LoginRequest, db: Session = Depends(get_db)) -> Token:
-    user = auth_service.authenticate(db, payload.email, payload.password)
+def _token_for(user: UserTable) -> Token:
     return Token(
-        access_token=create_access_token(user.id, user.role.value),
+        access_token=create_access_token(user.id, user.role.value, user.token_version),
         expires_in=settings.access_token_expire_minutes * 60,
     )
 
 
+@router.post("/login", response_model=Token, dependencies=[Depends(login_rate_limit)])
+def login(payload: LoginRequest, db: Session = Depends(get_db)) -> Token:
+    user = auth_service.authenticate(db, payload.email, payload.password)
+    return _token_for(user)
+
+
 @router.get("/me", response_model=UserResponse)
-def me(current_user=Depends(get_current_user)) -> UserResponse:
+def me(current_user: UserTable = Depends(get_current_user)) -> UserResponse:
     return current_user
+
+
+@router.patch("/password", response_model=Token)
+def change_password(
+    payload: ChangePassword,
+    db: Session = Depends(get_db),
+    current_user: UserTable = Depends(get_current_user),
+) -> Token:
+    user = auth_service.change_password(
+        db, current_user, payload.current_password, payload.new_password
+    )
+    # Old tokens are now invalid; hand back a fresh one for this session.
+    return _token_for(user)
