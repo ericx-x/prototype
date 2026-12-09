@@ -6,8 +6,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.core.security import hash_password
-from src.modules.models.users_models import UserTable
-from src.modules.schemas.users_schemas import UserCreate, UserUpdate
+from src.models.users_models import UserTable
+from src.schemas.users_schemas import UserCreate, UserUpdate
 
 
 def _normalized_email(email: str) -> str:

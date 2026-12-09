@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from src.core.security import decode_access_token
 from src.db.session import get_db
-from src.modules.models.users_models import Roles, UserTable
+from src.models.users_models import Roles, UserTable
 
 # auto_error=False lets us return a uniform 401 shape ourselves.
 _bearer = HTTPBearer(auto_error=False)

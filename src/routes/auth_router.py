@@ -6,9 +6,9 @@ from src.core.dependencies import get_current_user
 from src.core.rate_limit import login_rate_limit
 from src.core.security import create_access_token
 from src.db.session import get_db
-from src.modules.models.users_models import UserTable
-from src.modules.schemas.auth_schemas import ChangePassword, LoginRequest, Token
-from src.modules.schemas.users_schemas import UserResponse
+from src.models.users_models import UserTable
+from src.schemas.auth_schemas import ChangePassword, LoginRequest, Token
+from src.schemas.users_schemas import UserResponse
 from src.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])

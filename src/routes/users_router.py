@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 
 from src.core.dependencies import ensure_self_or_admin, get_current_user, require_admin
 from src.db.session import get_db
-from src.modules.models.users_models import UserTable
-from src.modules.schemas.users_schemas import (
+from src.models.users_models import UserTable
+from src.schemas.users_schemas import (
     UserCreate,
     UserList,
     UserResponse,

@@ -3,7 +3,7 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
-from src.modules.models.users_models import Roles
+from src.models.users_models import Roles
 
 
 class UserCreate(BaseModel):

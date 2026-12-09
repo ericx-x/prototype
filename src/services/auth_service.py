@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.core.security import DUMMY_PASSWORD_HASH, hash_password, verify_password
-from src.modules.models.users_models import UserTable
+from src.models.users_models import UserTable
 
 _INVALID_CREDENTIALS = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
