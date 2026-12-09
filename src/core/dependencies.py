@@ -11,6 +11,31 @@ from src.models.users_models import Roles, UserTable
 # auto_error=False lets us return a uniform 401 shape ourselves.
 _bearer = HTTPBearer(auto_error=False)
 
+_CREDENTIALS_ERROR = HTTPException(
+    status_code=status.HTTP_401_UNAUTHORIZED,
+    detail="Could not validate credentials",
+    headers={"WWW-Authenticate": "Bearer"},
+)
+
+
+def resolve_user_from_claims(db: Session, claims: dict) -> UserTable:
+    """Load an active user and verify the token version from JWT claims."""
+    try:
+        user_id = uuid.UUID(claims.get("sub"))
+    except TypeError, ValueError:
+        raise _CREDENTIALS_ERROR from None
+
+    user = db.get(UserTable, user_id)
+    if user is None or not user.is_active:
+        raise _CREDENTIALS_ERROR
+
+    # Password changes bump token_version, invalidating tokens issued before.
+    token_version = claims.get("ver", 0)
+    if not isinstance(token_version, int) or token_version != user.token_version:
+        raise _CREDENTIALS_ERROR
+
+    return user
+
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
@@ -23,35 +48,8 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    payload = decode_access_token(credentials.credentials)
-    subject = payload.get("sub")
-    try:
-        user_id = uuid.UUID(subject)
-    except TypeError, ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not validate credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    user = db.get(UserTable, user_id)
-    if user is None or not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not validate credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    # Password changes bump token_version, invalidating tokens issued before.
-    token_version = payload.get("ver", 0)
-    if not isinstance(token_version, int) or token_version != user.token_version:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not validate credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    return user
+    claims = decode_access_token(credentials.credentials)
+    return resolve_user_from_claims(db, claims)
 
 
 def require_admin(current_user: UserTable = Depends(get_current_user)) -> UserTable:

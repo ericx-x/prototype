@@ -34,23 +34,62 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(subject: uuid.UUID, role: str, token_version: int) -> str:
-    """Issue a signed JWT carrying the user id, role and token version."""
+def _create_token(
+    subject: uuid.UUID,
+    role: str,
+    token_version: int,
+    token_type: str,
+    lifetime: dt.timedelta,
+) -> str:
     now = dt.datetime.now(dt.UTC)
     payload = {
         "sub": str(subject),
         "role": role,
         "ver": token_version,
+        "token_type": token_type,
         "iat": now,
-        "exp": now + dt.timedelta(minutes=settings.access_token_expire_minutes),
+        "exp": now + lifetime,
     }
     return jwt.encode(payload, settings.secret_key, algorithm=settings.jwt_algorithm)
 
 
-def decode_access_token(token: str) -> dict:
+def create_access_token(subject: uuid.UUID, role: str, token_version: int) -> str:
+    return _create_token(
+        subject,
+        role,
+        token_version,
+        "access",
+        dt.timedelta(minutes=settings.access_token_expire_minutes),
+    )
+
+
+def create_refresh_token(subject: uuid.UUID, role: str, token_version: int) -> str:
+    return _create_token(
+        subject,
+        role,
+        token_version,
+        "refresh",
+        dt.timedelta(days=settings.refresh_token_expire_days),
+    )
+
+
+def _decode(token: str, expected_type: str) -> dict:
     try:
-        return jwt.decode(
+        payload = jwt.decode(
             token, settings.secret_key, algorithms=[settings.jwt_algorithm]
         )
     except jwt.PyJWTError as exc:
         raise _CREDENTIALS_ERROR from exc
+
+    # Reject refresh tokens on access endpoints and vice versa.
+    if payload.get("token_type") != expected_type:
+        raise _CREDENTIALS_ERROR
+    return payload
+
+
+def decode_access_token(token: str) -> dict:
+    return _decode(token, "access")
+
+
+def decode_refresh_token(token: str) -> dict:
+    return _decode(token, "refresh")
