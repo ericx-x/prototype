@@ -1,7 +1,20 @@
+import datetime as dt
+import uuid
+
+import jwt
+from fastapi import HTTPException, status
 from pwdlib import PasswordHash
+
+from src.core.config import settings
 
 # Argon2id with pwdlib's recommended parameters.
 _password_hash = PasswordHash.recommended()
+
+_CREDENTIALS_ERROR = HTTPException(
+    status_code=status.HTTP_401_UNAUTHORIZED,
+    detail="Could not validate credentials",
+    headers={"WWW-Authenticate": "Bearer"},
+)
 
 
 def hash_password(password: str) -> str:
@@ -10,3 +23,24 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, password_hash: str) -> bool:
     return _password_hash.verify(password, password_hash)
+
+
+def create_access_token(subject: uuid.UUID, role: str) -> str:
+    """Issue a signed JWT carrying the user id and role."""
+    now = dt.datetime.now(dt.UTC)
+    payload = {
+        "sub": str(subject),
+        "role": role,
+        "iat": now,
+        "exp": now + dt.timedelta(minutes=settings.access_token_expire_minutes),
+    }
+    return jwt.encode(payload, settings.secret_key, algorithm=settings.jwt_algorithm)
+
+
+def decode_access_token(token: str) -> dict:
+    try:
+        return jwt.decode(
+            token, settings.secret_key, algorithms=[settings.jwt_algorithm]
+        )
+    except jwt.PyJWTError as exc:
+        raise _CREDENTIALS_ERROR from exc
