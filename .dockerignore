@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.git
+.zsh_history
+.venv
+__pycache__
+*.pyc
+.ruff_cache
+.pytest_cache
+output.txt
