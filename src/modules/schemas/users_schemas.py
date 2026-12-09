@@ -1,7 +1,7 @@
 import datetime as dt
 import uuid
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from src.modules.models.users_models import Roles
 
@@ -21,6 +21,16 @@ class UserUpdate(BaseModel):
     password: str | None = Field(default=None, min_length=8, max_length=128)
     role: Roles | None = None
     is_active: bool | None = None
+
+    @model_validator(mode="after")
+    def reject_explicit_nulls(self) -> UserUpdate:
+        """Distinguish "omitted" from "explicitly null": nulls are invalid."""
+        nulls = sorted(
+            field for field in self.model_fields_set if getattr(self, field) is None
+        )
+        if nulls:
+            raise ValueError(f"Fields cannot be null: {', '.join(nulls)}")
+        return self
 
 
 class UserResponse(BaseModel):

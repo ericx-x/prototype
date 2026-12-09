@@ -4,11 +4,16 @@ import uuid
 import jwt
 from fastapi import HTTPException, status
 from pwdlib import PasswordHash
+from pwdlib.exceptions import UnknownHashError
 
 from src.core.config import settings
 
 # Argon2id with pwdlib's recommended parameters.
 _password_hash = PasswordHash.recommended()
+
+# Verified against when an email does not exist, so login timing does not
+# reveal whether an account is registered.
+DUMMY_PASSWORD_HASH = _password_hash.hash("not-a-real-password")
 
 _CREDENTIALS_ERROR = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
@@ -22,7 +27,11 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    return _password_hash.verify(password, password_hash)
+    try:
+        return _password_hash.verify(password, password_hash)
+    except UnknownHashError:
+        # Corrupted/legacy hash: treat as a failed login instead of a 500.
+        return False
 
 
 def create_access_token(subject: uuid.UUID, role: str) -> str:

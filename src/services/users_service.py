@@ -2,6 +2,7 @@ import uuid
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.core.security import hash_password
@@ -36,7 +37,15 @@ def create_user(db: Session, payload: UserCreate) -> UserTable:
         role=payload.role,
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        # The pre-check races with concurrent inserts; the unique index wins.
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email is already registered",
+        ) from exc
     db.refresh(user)
     return user
 
@@ -54,7 +63,10 @@ def get_user(db: Session, user_id: uuid.UUID) -> UserTable:
 def list_users(db: Session, limit: int, offset: int) -> tuple[list[UserTable], int]:
     total = db.scalar(select(func.count()).select_from(UserTable)) or 0
     items = db.scalars(
-        select(UserTable).order_by(UserTable.created_at).offset(offset).limit(limit)
+        select(UserTable)
+        .order_by(UserTable.created_at, UserTable.id)
+        .offset(offset)
+        .limit(limit)
     ).all()
     return list(items), total
 
@@ -81,7 +93,14 @@ def update_user(db: Session, user_id: uuid.UUID, payload: UserUpdate) -> UserTab
         if value is not None:
             setattr(user, field, value)
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email is already registered",
+        ) from exc
     db.refresh(user)
     return user
 

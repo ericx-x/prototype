@@ -57,10 +57,18 @@ def update_user(
     is_admin = ensure_self_or_admin(current_user, user_id)
 
     # Non-admins may edit their own profile but not privilege-bearing fields.
-    if not is_admin and payload.model_fields_set & {"role", "is_active"}:
+    privileged_fields = payload.model_fields_set & {"role", "is_active"}
+    if privileged_fields and not is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only administrators can change role or activation",
+        )
+
+    # Avoid locking the last admin out through a self-deactivation/demotion.
+    if privileged_fields and current_user.id == user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You cannot change your own role or activation",
         )
 
     return users_service.update_user(db, user_id, payload)

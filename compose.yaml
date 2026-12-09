@@ -17,6 +17,8 @@ services:
           target: /app
         - action: rebuild
           path: pyproject.toml
+        - action: rebuild
+          path: uv.lock
 
   db:
     image: postgres:alpine
