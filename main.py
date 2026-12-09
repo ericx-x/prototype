@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 
 from src.db.connection import engine
+from src.routes.auth_router import router as auth_router
 from src.routes.users_router import router as users_router
 
 
@@ -17,4 +18,5 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Prototype Auth", lifespan=lifespan)
+app.include_router(auth_router)
 app.include_router(users_router)
